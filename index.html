@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J.A.R.V.I.S. - MODO CONTÍNUO v3.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            background-color: #010610;
+            color: #00d2ff;
+            font-family: 'Segoe UI', 'Courier New', monospace;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Linhas na tela estilo HUD */
+        body::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            z-index: 10;
+            background-size: 100% 4px, 6px 100%;
+            pointer-events: none;
+        }
+
+        .hud-container {
+            position: relative;
+            width: 90vw;
+            height: 85vh;
+            border: 1px solid rgba(0, 210, 255, 0.2);
+            box-shadow: inset 0 0 40px rgba(0, 210, 255, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 40px;
+            border-radius: 10px;
+        }
+
+        .hud-corner {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #00d2ff;
+        }
+        .tl { top: -2px; left: -2px; border-right: none; border-bottom: none; }
+        .tr { top: -2px; right: -2px; border-left: none; border-bottom: none; }
+        .bl { bottom: -2px; left: -2px; border-right: none; border-top: none; }
+        .br { bottom: -2px; right: -2px; border-left: none; border-top: none; }
+
+        .side-panel {
+            position: absolute;
+            top: 100px;
+            width: 150px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .left-panel { left: 40px; }
+        .right-panel { right: 40px; text-align: right; }
+
+        .data-bar {
+            height: 6px;
+            background: rgba(0, 210, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .data-progress {
+            height: 100%;
+            background: #00d2ff;
+            width: 50%;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px #00d2ff;
+        }
+
+        .core-wrapper {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .jarvis-core {
+            width: 220px;
+            height: 220px;
+            border: 4px dashed rgba(0, 210, 255, 0.4);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: rotate 20s linear infinite;
+            cursor: pointer;
+            box-shadow: 0 0 40px rgba(0, 210, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        /* Estado ativo (Ouvindo) mudará de cor */
+        .jarvis-core.escutando {
+            border-color: #00ffcc;
+            box-shadow: 0 0 50px rgba(0, 255, 204, 0.4);
+        }
+
+        .inner-core {
+            width: 160px;
+            height: 160px;
+            border: 2px solid #00ffcc;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pulse 2.5s ease-in-out infinite;
+        }
+
+        .center-dot {
+            width: 50px;
+            height: 50px;
+            background-color: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 0 25px #ffffff, 0 0 50px #00d2ff;
+        }
+
+        .bottom-section {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 20px;
+        }
+
+        .status-box {
+            max-width: 40%;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            letter-spacing: 6px;
+            color: #ffffff;
+            text-shadow: 0 0 10px #00d2ff;
+            margin-bottom: 5px;
+        }
+
+        .status-text {
+            font-size: 0.85rem;
+            color: #00ffcc;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .terminal {
+            background: rgba(0, 210, 255, 0.03);
+            border: 1px solid rgba(0, 210, 255, 0.3);
+            padding: 15px;
+            width: 50%;
+            height: 120px;
+            border-radius: 4px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            color: #00ffcc;
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(0.96); opacity: 0.8; }
+            50% { transform: scale(1.04); opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="hud-container">
+        <div class="hud-corner tl"></div><div class="hud-corner tr"></div>
+        <div class="hud-corner bl"></div><div class="hud-corner br"></div>
+
+        <div class="side-panel left-panel">
+            <div>CPU USAGE <div class="data-bar"><div class="data-progress" id="cpu-bar"></div></div></div>
+            <div>MEM CORE <div class="data-bar"><div class="data-progress" id="ram-bar"></div></div></div>
+            <div>GRAVITY <div class="data-bar"><div class="data-progress" style="width: 98%"></div></div></div>
+        </div>
+
+        <div class="side-panel right-panel">
+            <div>INTEGRITY <div class="data-bar"><div class="data-progress" style="width: 100%"></div></div></div>
+            <div>NETWORK <div class="data-bar"><div class="data-progress" id="net-bar"></div></div></div>
+            <div>PWR ARCH <div class="data-bar"><div class="data-progress" style="width: 85%"></div></div></div>
+        </div>
+
+        <div></div>
+
+        <div class="core-wrapper">
+            <div class="jarvis-core" id="jarvisBtn" onclick="alternarEscuta()">
+                <div class="inner-core">
+                    <div class="center-dot"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-section">
+            <div class="status-box">
+                <h1>J.A.R.V.I.S.</h1>
+                <div class="status-text" id="status">SISTEMA OFFLINE - CLIQUE PARA INICIAR</div>
+            </div>
+            <div class="terminal" id="terminal">> NÚCLEO PRONTO PARA ATIVAÇÃO...</div>
+        </div>
+    </div>
+
+    <script>
+        const statusTxt = document.getElementById('status');
+        const terminal = document.getElementById('terminal');
+        const jarvisBtn = document.getElementById('jarvisBtn');
+        
+        let recognition;
+        let isListening = false;
+
+        // Oscilação de Telemetria
+        setInterval(() => {
+            if(isListening) {
+                document.getElementById('cpu-bar').style.width = Math.floor(Math.random() * 40 + 20) + '%';
+                document.getElementById('ram-bar').style.width = Math.floor(Math.random() * 15 + 60) + '%';
+                document.getElementById('net-bar').style.width = Math.floor(Math.random() * 30 + 70) + '%';
+            }
+        }, 1500);
+
+        // Configuração de Voz Otimizada
+        function falar(texto) {
+            const vozesSystem = window.speechSynthesis;
+            const fala = new SpeechSynthesisUtterance(texto);
+            const vozes = vozesSystem.getVoices();
+            
+            // Procura a voz estável do Google em PT-BR
+            const vozNatural = vozes.find(v => v.name.includes('Google português do Brasil') || (v.lang === 'pt-BR' && v.name.includes('Microsoft Severan')));
+            fala.voice = vozNatural || vozes.find(v => v.lang === 'pt-BR');
+            
+            fala.lang = 'pt-BR';
+            fala.rate = 1.05; 
+            fala.pitch = 0.95;
+
+            // Pausa temporariamente o microfone para ele não escutar a si mesmo falando
+            if (recognition && isListening) {
+                recognition.abort();
+            }
+
+            fala.onend = () => {
+                if (isListening && recognition) {
+                    try { recognition.start(); } catch(e) {}
+                }
+            };
+
+            vozesSystem.speak(fala);
+        }
+
+        // Pré-carrega vozes para evitar lags ao clicar
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = () => { window.speechSynthesis.getVoices(); };
+
+        // Alternador do Microfone (Liga/Desliga o sistema contínuo)
+        function alternarEscuta() {
+            if (isListening) {
+                isListening = false;
+                recognition.stop();
+                statusTxt.innerText = "SISTEMA DESATIVADO";
+                statusTxt.style.color = "#00ffcc";
+                jarvisBtn.classList.remove('escutando');
+                logTerminal("JARVIS: Modo de escuta encerrado.");
+            } else {
+                inicializarReconhecimento();
+            }
+        }
+
+        function inicializarReconhecimento() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            
+            if (!SpeechRecognition) {
+                logTerminal("ERRO: Navegador incompatível.");
+                return;
+            }
+
+            recognition = new SpeechRecognition();
+            recognition.lang = 'pt-BR';
+            recognition.continuous = false; // Falsificado via onend para maior precisão de gatilhos
+            recognition.interimResults = false;
+
+            recognition.onstart = () => {
+                statusTxt.innerText = "SISTEMA ATIVO: AGUARDANDO PALAVRA CHAVE...";
+                statusTxt.style.color = "#00ffcc";
+                jarvisBtn.classList.add('escutando');
+            };
+
+            recognition.onend = () => {
+                // Loop contínuo: Se o modo escuta estiver ligado, reabre o mic imediatamente
+                if (isListening) {
+                    try { recognition.start(); } catch(e) {}
+                }
+            };
+
+            recognition.onerror = (e) => {
+                if(e.error !== 'no-speech') {
+                    logTerminal("CONEXÃO REAJUSTADA...");
+                }
+            };
+
+            recognition.onresult = (event) => {
+                const comando = event.results[0][0].transcript.toLowerCase();
+                
+                // Filtro Crítico: SÓ responde se você disser a palavra "JARVIS"
+                if (comando.includes("jarvis")) {
+                    logTerminal("CAPTAÇÃO: " + comando);
+                    processarComando(comando);
+                } else {
+                    // Log silencioso no terminal para debug, mas sem responder por voz
+                    logTerminal("IGNORADO (Sem palavra-chave): " + comando);
+                }
+            };
+
+            isListening = true;
+            recognition.start();
+            logTerminal("JARVIS: Sistemas online. Modo de escuta ativo permanente.");
+            falar("Sistemas ativos, Senhor. Modo de escuta permanente iniciado.");
+        }
+
+        // Processador de Comandos Baseado na Palavra-Chave
+        async function processarComando(comando) {
+            if (comando.includes("olá") || comando.includes("acorda") || comando.includes("bom dia")) {
+                falar("Às suas ordens, Senhor. Em que posso ser útil agora?");
+            } 
+            else if (comando.includes("horas") || comando.includes("que horas são")) {
+                const agora = new Date();
+                falar(`Agora são precisamente ${agora.getHours()} horas e ${agora.getMinutes()} minutos.`);
+            }
+            else if (comando.includes("clima") || comando.includes("tempo")) {
+                logTerminal("JARVIS: Varrendo canais meteorológicos...");
+                try {
+                    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=-22.3572&longitude=-47.3844&current_weather=true");
+                    const data = await res.json();
+                    const temp = Math.round(data.current_weather.temperature);
+                    falar(`Os sensores externos acusam ${temp} graus em Araras, com estabilidade na atmosfera.`);
+                } catch (e) {
+                    falar("Sensores meteorológicos fora de alcance no momento.");
+                }
+            } 
+            else if (comando.includes("abrir youtube")) {
+                falar("Iniciando interface do YouTube.");
+                window.open("https://youtube.com", "_blank");
+            }
+            else if (comando.includes("abrir google")) {
+                falar("Conectando aos servidores do Google.");
+                window.open("https://google.com", "_blank");
+            }
+            else if (comando.includes("status") || comando.includes("sistemas")) {
+                falar("Núcleo operacional estável. Fonte de energia integrada operando a cem por cento.");
+            }
+            else {
+                falar("Comando recebido, mas os parâmetros não estão claros. Pode repetir, Senhor?");
+            }
+        }
+
+        function logTerminal(msg) {
+            terminal.innerHTML += "<br>> " + msg.toUpperCase();
+            terminal.scrollTop = terminal.scrollHeight;
+        }
+    </script>
+</body>
+</html>
